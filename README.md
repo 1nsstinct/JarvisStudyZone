@@ -9,9 +9,9 @@ Spørgsmålene er selvlavede efter opgavetyperne i et prøvesæt og ikke tidlige
 
 Browseren må ikke hente `questions.json`, når `index.html` åbnes direkte, så siden skal køre gennem en webserver:
 
-- **Windows:** dobbeltklik på `start.cmd`. Siden åbner på http://localhost:8080.
+- **GitHub Pages:** https://1nsstinct.github.io/JarvisStudyZone/, når Pages er slået til (Settings, Pages, Deploy from a branch, main).
 - **VS Code:** højreklik på `index.html` og vælg "Open with Live Server".
-- **Mobil og andre brugere:** læg repoet på GitHub Pages (Settings, Pages, Deploy from a branch).
+- **Terminal (Mac, eller Windows med Python):** kør `python3 -m http.server 8080` i mappen (`python` på Windows), og åbn http://localhost:8080.
 
 ## Filer
 
@@ -24,7 +24,7 @@ Browseren må ikke hente `questions.json`, når `index.html` åbnes direkte, så
 | `js/generator.js` | Laver opgaver med tilfældige tal, én generator pr. opgavetype |
 | `js/app.js` | Forside, quiz og resultatside |
 | `css/style.css` | Udseende, lyst og mørkt tema |
-| `tests.html` | Automatiske test, åbnes i browseren på http://localhost:8080/tests.html |
+| `tests.html` | Automatiske test, åbnes i browseren på samme måde som siden, med `/tests.html` til sidst |
 | `vendor/` | KaTeX 0.16.11 (MIT) og Schibsted Grotesk (OFL) |
 
 ## Tilføj et spørgsmål

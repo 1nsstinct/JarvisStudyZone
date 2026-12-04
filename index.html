@@ -31,7 +31,7 @@
     // Moduler og fetch() virker ikke, når filen åbnes direkte med file://
     if (location.protocol === "file:") {
       document.getElementById("opstart").textContent =
-        "Siden skal åbnes gennem en lokal webserver. Dobbeltklik på start.cmd i projektmappen, eller brug Live Server i VS Code.";
+        "Siden kan ikke åbnes direkte som fil. Brug adressen på GitHub Pages, eller åbn den med Live Server i VS Code.";
     }
   </script>
   <script src="vendor/katex/katex.min.js"></script>
