@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Træn multiple choice-spørgsmål til BA-MAT1 og find dine svage emner.">
+  <title>MAT1-træner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a6b4a'/%3E%3Ccircle cx='10' cy='16' r='5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='23' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app" tabindex="-1">
+    <p class="besked" id="opstart">Henter spørgsmål …</p>
+  </main>
+  <footer>
+    Spørgsmålene er selvlavede og ikke tidligere eksamensopgaver. Siden er ikke tilknyttet SDU.
+    Dine resultater gemmes kun i denne browser.
+  </footer>
+
+  <dialog id="dialog" aria-labelledby="dialog-titel">
+    <h2 id="dialog-titel"></h2>
+    <p id="dialog-tekst"></p>
+    <form method="dialog" class="knapper">
+      <button class="knap" value="nej">Annuller</button>
+      <button class="knap primaer" value="ja" id="dialog-ja"></button>
+    </form>
+  </dialog>
+
+  <script>
+    // Moduler og fetch() virker ikke, når filen åbnes direkte med file://
+    if (location.protocol === "file:") {
+      document.getElementById("opstart").textContent =
+        "Siden skal åbnes gennem en lokal webserver. Dobbeltklik på start.cmd i projektmappen, eller brug Live Server i VS Code.";
+    }
+  </script>
+  <script src="vendor/katex/katex.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test af MAT1-træner</title>
+  <style>
+    body { font: 16px/1.5 system-ui; max-width: 800px; margin: 24px auto; padding: 0 16px; }
+    .fejl { color: #bd241c; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Test af MAT1-træner</h1>
+  <p id="status">Kører …</p>
+  <ul id="liste"></ul>
+  <script src="vendor/katex/katex.min.js"></script>
+  <script type="module">
+    import * as L from "./js/logic.js";
+    import { tegnFigur } from "./js/graf.js";
+    import { GENERATORER, nyUdgave, nyeTal, findSpoergsmaal } from "./js/generator.js";
+
+    let fejlet = 0, antal = 0;
+    async function test(navn, fn) {
+      const li = document.createElement("li");
+      antal++;
+      try {
+        await fn();
+        li.textContent = `OK: ${navn}`;
+      } catch (e) {
+        fejlet++;
+        li.className = "fejl";
+        li.textContent = `FEJL: ${navn}: ${e.message}`;
+      }
+      document.getElementById("liste").append(li);
+    }
+    function ens(faktisk, forventet, tekst = "") {
+      const a = JSON.stringify(faktisk), b = JSON.stringify(forventet);
+      if (a !== b) throw new Error(`${tekst} fik ${a}, forventede ${b}`);
+    }
+    function falsktLager() {
+      const m = new Map();
+      return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+    }
+    const q = (id, emne, korrekt = 0) =>
+      ({ id, emne, svaerhed: 1, spoergsmaal: "?", muligheder: ["a", "b", "c", "d"], korrekt, forklaring: "!" });
+
+    const bank = await (await fetch("questions.json", { cache: "no-cache" })).json();
+
+    await test("Alle spørgsmål er gyldige, og korrekt peger på en svarmulighed", () => ens(L.validateQuestions(bank), []));
+    await test("Banken har 10 emner", () => ens(L.uniqueTopics(bank).length, 10));
+    await test("Valideringen fanger fejl", () => {
+      ens(L.validateQuestions([q("a", "X", 4)]).length, 1, "korrekt uden for listen");
+      ens(L.validateQuestions([q("a", "X"), q("a", "X")]).length, 1, "ens id");
+      ens(L.validateQuestions([{ ...q("a", "X"), muligheder: ["a", "a", "b", "c"] }]).length, 1, "ens muligheder");
+    });
+    await test("Al LaTeX kan vises", () => {
+      for (const s of bank) for (const t of [s.spoergsmaal, s.forklaring, ...s.muligheder]) {
+        if ((t.match(/\$/g) || []).length % 2) throw new Error(`${s.id}: ulige antal $`);
+        for (const m of t.matchAll(/\$([^$]+)\$/g)) {
+          try { katex.renderToString(m[1], { throwOnError: true, strict: "error" }); }
+          catch (e) { throw new Error(`${s.id}: ${e.message}`); }
+        }
+      }
+    });
+    await test("loadQuestions filtrerer efter emne", async () => {
+      const emne = bank[0].emne;
+      ens((await L.loadQuestions([emne])).length, bank.filter(x => x.emne === emne).length);
+      ens((await L.loadQuestions()).length, bank.length);
+    });
+    await test("shuffle beholder alle elementer og ændrer ikke originalen", () => {
+      const a = [1, 2, 3, 4, 5, 6];
+      ens(L.shuffle(a).sort(), a);
+      ens(a, [1, 2, 3, 4, 5, 6]);
+    });
+    await test("shuffle er jævnt fordelt", () => {
+      const t = [0, 0, 0, 0];
+      for (let i = 0; i < 8000; i++) t[L.shuffle([0, 1, 2, 3]).indexOf(0)]++;
+      if (t.some(n => Math.abs(n - 2000) > 250)) throw new Error(t.join(", "));
+    });
+    await test("Det rigtige svar registreres som rigtigt efter blanding, og kun det", () => {
+      for (const s of bank) for (let k = 0; k < 20; k++) {
+        const rigtige = L.makeItem(s).orden.filter(opr => L.checkAnswer(s, opr));
+        ens(rigtige.map(opr => s.muligheder[opr]), [s.muligheder[s.korrekt]], s.id);
+      }
+      ens(L.checkAnswer(bank[0], null), false, "ubesvaret");
+    });
+    await test("drawQuestions fordeler jævnt over emnerne uden gentagelser", () => {
+      const r = L.drawQuestions(bank, 20);
+      ens(new Set(r.map(x => x.id)).size, 20);
+      for (const e of L.uniqueTopics(bank)) ens(r.filter(x => x.emne === e).length, 2, e);
+      ens(L.drawQuestions(bank, 9999).length, bank.length);
+    });
+    await test("drawExam har samme fordeling som prøvesættet, og få emner fyldes op", () => {
+      ens(L.EKSAMENSSAET.length, 30);
+      ens([...new Set(bank.map(x => x.type))].sort(), [...new Set(L.EKSAMENSSAET)].sort(), "typer");
+      for (let i = 0; i < 50; i++) {
+        const r = L.drawExam(bank, 30);
+        ens(r.map(x => x.type).sort(), [...L.EKSAMENSSAET].sort());
+        ens(new Set(r.map(x => x.id)).size, 30);
+      }
+      for (const t of L.EKSAMENSSAET) if (bank.filter(x => x.type === t).length < 6) throw new Error(`for få spørgsmål af typen ${t}`);
+      ens(L.drawExam([q("1", "A"), q("2", "A")], 9).length, 2);
+      ens(L.drawExam(bank.filter(x => x.emne === "Trigonometri"), 5).length, 5);
+    });
+    await test("Alle figurer kan tegnes", () => {
+      for (const s of bank.filter(x => x.graf || x.trekant)) if (/NaN|Infinity|undefined/.test(tegnFigur(s))) throw new Error(s.id);
+    });
+    await test("Alle opgavetyper har en generator, og 100 nye udgaver af hver er gyldige", () => {
+      ens(Object.keys(GENERATORER).sort(), [...new Set(L.EKSAMENSSAET)].sort());
+      for (const type of Object.keys(GENERATORER)) {
+        const grund = bank.find(x => x.type === type), set = new Set();
+        for (let froe = 1; froe <= 100; froe++) {
+          const ny = nyUdgave(grund, froe);
+          if (ny === grund) throw new Error(`${type}: ingen opgave med frø ${froe}`);
+          ens(L.validateQuestions([ny]), []);
+          const tekst = [ny.spoergsmaal, ny.forklaring, ...ny.muligheder, tegnFigur(ny)].join(" ");
+          if (/NaN|undefined|Infinity|\[object/.test(tekst)) throw new Error(`${ny.id}: ${tekst}`);
+          for (const m of tekst.replace(/<svg.*<\/svg>/s, "").matchAll(/\$([^$]+)\$/g)) katex.renderToString(m[1], { throwOnError: true, strict: "error" });
+          set.add(JSON.stringify([ny.spoergsmaal, ny.graf, ny.trekant]));
+        }
+        if (set.size < 15) throw new Error(`${type}: kun ${set.size} forskellige opgaver`);
+      }
+    });
+    await test("En genereret opgave kan genskabes ud fra sit id", () => {
+      const opslag = new Map(bank.map(x => [x.id, x]));
+      for (const ny of nyeTal(bank)) ens(findSpoergsmaal(opslag, ny.id), ny);
+      ens(findSpoergsmaal(opslag, bank[0].id), bank[0]);
+      ens(findSpoergsmaal(opslag, "findes-ikke~1"), undefined);
+    });
+    await test("calculateResult med et kendt sæt svar", () => {
+      const r = L.calculateResult([
+        { q: q("1", "A", 2), svar: 2 },
+        { q: q("2", "A", 0), svar: 0 },
+        { q: q("3", "A", 1), svar: 3 },
+        { q: q("4", "B", 1), svar: null },
+        { q: q("5", "B", 3), svar: 3 },
+      ]);
+      ens([r.rigtige, r.antal, r.procent], [3, 5, 60]);
+      ens(r.prEmne, [
+        { emne: "B", rigtige: 1, antal: 2, procent: 50 },
+        { emne: "A", rigtige: 2, antal: 3, procent: 67 },
+      ]);
+    });
+    await test("Fremskridt kan gemmes og hentes, og ødelagte data giver en tom start", () => {
+      const lager = falsktLager();
+      const p = { senest: { a: true }, historik: [{ rigtige: 1, antal: 2 }] };
+      ens(L.saveProgress(p, lager), true);
+      ens(L.loadProgress(lager), p);
+      lager.setItem(L.NOEGLE, "{ikke json");
+      ens(L.loadProgress(lager), { senest: {}, historik: [] });
+    });
+    await test("Tid vises som minutter og sekunder", () =>
+      ens([90 * 60000, 61000, -5].map(L.formatTime), ["90:00", "1:01", "0:00"]));
+
+    document.getElementById("status").textContent =
+      fejlet ? `${fejlet} af ${antal} test fejlede` : `Alle ${antal} test bestået`;
+  </script>
+</body>
+</html>
