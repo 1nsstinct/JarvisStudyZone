@@ -1,12 +1,13 @@
 // Programmets logik uden brugerflade. Funktionerne testes i tests.html.
 
 import { FUNKTIONER } from "./graf.js";
+import { EMNER, lavOpgaver } from "./generator.js";
 
 export const NOEGLE = "bamat1.fremskridt";
 
-/** Finder fejl i spørgsmålsbanken. Returnerer en liste af fejltekster (tom = alt er i orden). */
+/** Finder fejl i en liste af opgaver. Returnerer en liste af fejltekster (tom = alt er i orden). Bruges i tests.html. */
 export function validateQuestions(liste) {
-  if (!Array.isArray(liste)) return ["questions.json skal indeholde en liste"];
+  if (!Array.isArray(liste)) return ["Opgaverne skal være en liste"];
   const fejl = [];
   const set = new Set();
   liste.forEach((q, nr) => {
@@ -35,20 +36,6 @@ export function validateQuestions(liste) {
   return fejl;
 }
 
-/** Henter spørgsmålene og filtrerer efter emne. Uden emner returneres alle. */
-export async function loadQuestions(emner = null, url = "questions.json") {
-  const svar = await fetch(url, { cache: "no-cache" });
-  if (!svar.ok) throw new Error(`Kunne ikke hente ${url} (${svar.status})`);
-  const liste = await svar.json();
-  const fejl = validateQuestions(liste);
-  if (fejl.length) throw new Error(`Fejl i ${url}: ${fejl.join("; ")}`);
-  return filterQuestions(liste, emner);
-}
-
-export function filterQuestions(liste, emner) {
-  return emner ? liste.filter(q => emner.includes(q.emne)) : liste;
-}
-
 /** Blander en kopi af listen (Fisher-Yates). */
 export function shuffle(liste) {
   const kopi = [...liste];
@@ -59,17 +46,19 @@ export function shuffle(liste) {
   return kopi;
 }
 
-/** Trækker `antal` spørgsmål jævnt fordelt over emnerne (eller et andet felt), i tilfældig rækkefølge. */
-export function drawQuestions(liste, antal, felt = "emne") {
-  const maal = Math.min(antal, liste.length);
-  const bunker = shuffle([...new Set(liste.map(q => q[felt]))]).map(v => shuffle(liste.filter(q => q[felt] === v)));
-  const valgt = [];
-  for (let runde = 0; valgt.length < maal; runde++) {
-    for (const bunke of bunker) {
-      if (bunke[runde] && valgt.length < maal) valgt.push(bunke[runde]);
-    }
-  }
-  return shuffle(valgt);
+/** Vælger `antal` opgavetyper, jævnt fordelt over emnerne og derefter over typerne i hvert emne. */
+export function drawTypes(emner, antal) {
+  if (!emner.length) return [];
+  const bunker = shuffle(emner).map(e => shuffle(EMNER[e]));
+  return shuffle(Array.from({ length: antal }, (_, i) => {
+    const bunke = bunker[i % bunker.length];
+    return bunke[Math.floor(i / bunker.length) % bunke.length];
+  }));
+}
+
+/** Laver `antal` opgaver med nye tal i de valgte emner. */
+export function loadQuestions(emner, antal) {
+  return lavOpgaver(drawTypes(emner, antal));
 }
 
 /** Opgavetyperne i prøvesættet fra itslearning, én linje pr. opgave (30 i alt). */
@@ -83,18 +72,10 @@ export const EKSAMENSSAET = [
   "grænseværdi: indsæt", "afledet: kæderegel",
 ];
 
-/** Eksamen: samme fordeling af opgavetyper som prøvesættet. Er der valgt færre emner, fyldes op med resten. */
-export function drawExam(liste, antal) {
-  const rest = shuffle(liste);
-  const valgt = shuffle(EKSAMENSSAET).flatMap(type => {
-    const i = rest.findIndex(q => q.type === type);
-    return i < 0 ? [] : rest.splice(i, 1);
-  });
-  return shuffle([...valgt, ...rest].slice(0, antal));
-}
-
-export function uniqueTopics(liste) {
-  return [...new Set(liste.map(q => q.emne))];
+/** Eksamen: samme fordeling af opgavetyper som prøvesættet. Er kun nogle emner valgt, fyldes op med flere opgaver fra dem. */
+export function loadExam(emner) {
+  const typer = EKSAMENSSAET.filter(t => emner.some(e => EMNER[e].includes(t)));
+  return lavOpgaver(shuffle([...typer, ...drawTypes(emner, EKSAMENSSAET.length - typer.length)]));
 }
 
 /** En opgave i en quiz. `orden` er den blandede rækkefølge, `svar` er altid det oprindelige indeks. */
@@ -102,7 +83,7 @@ export function makeItem(q) {
   return { id: q.id, orden: shuffle(q.muligheder.map((_, i) => i)), svar: null };
 }
 
-/** `svar` er indekset i questions.json, så blandingen ikke påvirker resultatet. */
+/** `svar` er indekset i opgavens `muligheder`, så blandingen ikke påvirker resultatet. */
 export function checkAnswer(q, svar) {
   return svar === q.korrekt;
 }
@@ -126,11 +107,22 @@ export function percent(del, hel) {
   return hel ? Math.round((100 * del) / hel) : 0;
 }
 
-/** Fremskridt: `senest` er seneste svar pr. spørgsmål (true/false), `historik` er afsluttede forsøg. */
+/** Antal svar, der huskes i hvert emne. */
+export const HUSK = 10;
+
+/** Tilføjer et svar til emnets seneste svar. */
+export function recordAnswer(fremskridt, emne, rigtigt) {
+  fremskridt.senest[emne] = [...(fremskridt.senest[emne] ?? []), rigtigt].slice(-HUSK);
+}
+
+/** Fremskridt: `senest` er de seneste svar i hvert emne (true/false), `historik` er afsluttede forsøg. */
 export function loadProgress(lager = localStorage) {
   try {
     const p = JSON.parse(lager.getItem(NOEGLE));
-    if (p && typeof p.senest === "object" && p.senest && Array.isArray(p.historik)) return p;
+    if (p && typeof p.senest === "object" && p.senest && Array.isArray(p.historik)) {
+      // Ældre versioner gemte et enkelt svar pr. spørgsmål. De springes over, men historikken beholdes.
+      return { ...p, senest: Object.fromEntries(Object.entries(p.senest).filter(([, s]) => Array.isArray(s))) };
+    }
   } catch { /* ødelagte eller utilgængelige data: begynd forfra */ }
   return { senest: {}, historik: [] };
 }

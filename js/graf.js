@@ -1,4 +1,4 @@
-// Tegner grafen til et spørgsmål som SVG ud fra feltet "graf" i questions.json:
+// Tegner grafen til et spørgsmål som SVG ud fra opgavens felt "graf":
 // y = a * f(b * (x - c)) + d, hvor f er en af funktionerne herunder.
 
 export const FUNKTIONER = {

@@ -1,6 +1,6 @@
-// Laver opgaver med tilfældige tal. Der er én generator pr. opgavetype.
+// Alle opgaver laves her ud fra skabeloner med tilfældige tal. Der er én skabelon pr. opgavetype.
 //
-// En generator får terningen `r` og returnerer
+// En skabelon får terningen `r` og returnerer
 //   { spm, svar, forkerte, fyld?, forklaring, graf?, trekant?, svaer? }  eller null, hvis tallene ikke duer.
 // Hver svarmulighed er [LaTeX, værdi]. Værdien er et tal, en liste af tal eller en funktion af x, og den
 // bruges til at sortere forkerte svar fra, som er lig det rigtige. `fyld` bruges kun, hvis der mangler forkerte svar.
@@ -87,11 +87,25 @@ const UENDELIG = [R`\infty`, Infinity];
 const faktor = c => (c === 0 ? "x" : `(${sum([1, "x"], [-c, ""])})`);
 const faktorer = (p, q) => (p === q ? (p === 0 ? "x^2" : `${faktor(p)}^2`) : p && !q ? faktor(q) + faktor(p) : faktor(p) + faktor(q));
 
-// ---------- Generatorerne ----------
+// ---------- Skabelonerne ----------
+
+/** Emnerne på forsiden og de skabeloner, der hører til hvert emne. */
+export const EMNER = {
+  "Algebra og grafer": ["graf: ret linje", "graf: svingning", "graf: parabel", "faktoriser"],
+  "Lineær algebra": ["matrixprodukt", "matrixelement", "ligninger"],
+  "Vektorer": ["krydsprodukt", "længde"],
+  "Differentiering": ["afledet: kæderegel", "afledet: produktregel"],
+  "Komplekse tal": ["kompleks sum", "kompleks produkt", "kompleks division", "kompleks polær", "kompleks produkt, polær"],
+  "Potenser og logaritmer": ["potensregler", "logaritmeregler"],
+  "Trigonometri": ["trekant"],
+  "Grænseværdier": ["grænseværdi: indsæt", "grænseværdi: 0/0", "grænseværdi: uendelig"],
+  "Integration": ["ubestemt integral", "bestemt integral", "integral af 1/x"],
+  "Differentialligninger": ["simpel differentialligning", "generel løsning"],
+};
 
 const HVILKEN = "Hvilken funktion er vist her?";
 
-export const GENERATORER = {
+export const SKABELONER = {
   "graf: ret linje"(r) {
     const a = r.vaelg([-3, -2, -1, -0.5, 0.5, 1, 2, 3]), d = r.ej0(-3, 3);
     const lin = (a, d) => [`y = ${Number.isInteger(a) ? sum([a, "x"]) : foran(a * 2, 2, "x")} ${d < 0 ? "-" : "+"} ${Math.abs(d)}`, x => a * x + d];
@@ -419,10 +433,10 @@ export const GENERATORER = {
 
   "trekant"(r) {
     let a, c;
-    if (r.tal(0, 3)) {
-      const t = r.vaelg([[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [8, 15, 17], [15, 8, 17]]), k = t[2] === 5 ? r.tal(1, 5) : 1;
+    if (r.tal(0, 1)) {
+      const t = r.vaelg([[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [8, 15, 17], [15, 8, 17]]), k = r.tal(1, t[2] === 5 ? 5 : 2);
       a = t[0] * k; c = t[2] * k;
-    } else { a = r.tal(1, 6); c = a + r.tal(1, 4); }
+    } else { a = r.tal(1, 9); c = a + r.tal(1, 5); }
     const n = c * c - a * a, h = Math.sqrt(n), hel = Number.isInteger(h), u = n => [rod(n), Math.sqrt(n)];
     return {
       spm: "Bestem højden $h$ i denne trekant.", trekant: { a, c },
@@ -605,16 +619,11 @@ const PROEVER = [0.37, 0.83, 1.29];
 const vaerdier = v => (typeof v === "function" ? PROEVER.map(v) : [v].flat());
 const ens = (a, b) => a.length === b.length && a.every((x, i) => x === b[i] || Math.abs(x - b[i]) < 1e-9 * (1 + Math.abs(x)));
 
-/**
- * Laver en ny udgave af spørgsmålet `q` fra banken: samme opgavetype og emne, men nye tal.
- * Samme frø giver altid samme opgave. Findes der ingen generator for typen, returneres `q` selv.
- */
-export function nyUdgave(q, froe) {
-  const generator = GENERATORER[q.type];
-  if (!generator) return q;
+/** Laver en opgave af den givne type. Samme frø giver altid samme opgave, og id'et er fx "krydsprodukt~48213". */
+export function lavOpgave(type, froe) {
   const r = terning(froe);
   for (let forsoeg = 0; forsoeg < 500; forsoeg++) {
-    const o = generator(r);
+    const o = SKABELONER[type](r);
     if (!o) continue;
     const valgt = [o.svar];
     for (const m of [...r.bland(o.forkerte), ...r.bland(o.fyld ?? [])]) {
@@ -623,31 +632,30 @@ export function nyUdgave(q, froe) {
     }
     if (valgt.length < 4) continue;
     return {
-      id: `${q.id}~${froe}`, emne: q.emne, type: q.type, svaerhed: o.svaer ?? 1,
+      id: `${type}~${froe}`, type, emne: Object.keys(EMNER).find(e => EMNER[e].includes(type)), svaerhed: o.svaer ?? 1,
       ...(o.graf && { graf: o.graf }), ...(o.trekant && { trekant: o.trekant }),
       spoergsmaal: o.spm, muligheder: valgt.map(([t]) => `$${t}$`), korrekt: 0, forklaring: o.forklaring,
     };
   }
-  return q;
+  throw new Error(`Skabelonen "${type}" kunne ikke lave en opgave med frø ${froe}`);
 }
 
-/** Finder spørgsmålet med et id, også når det er en genereret udgave som "kryds-201~48213". */
-export function findSpoergsmaal(opslag, id) {
-  const [grundId, froe] = String(id).split("~");
-  const q = opslag.get(grundId);
-  return q && froe !== undefined ? nyUdgave(q, Number(froe)) : q;
+/** Genskaber en opgave ud fra dens id. Returnerer undefined, hvis skabelonen ikke findes. */
+export function findOpgave(id) {
+  const [type, froe] = String(id).split("~");
+  return Object.hasOwn(SKABELONER, type) && froe ? lavOpgave(type, Number(froe)) : undefined;
 }
 
-/** Giver hvert spørgsmål nye tal. Samme opgave kommer ikke to gange på én liste. */
-export function nyeTal(liste) {
+/** Laver én opgave for hver type på listen. Den samme opgave kommer ikke to gange, så længe der er flere at vælge af. */
+export function lavOpgaver(typer) {
   const set = new Set();
-  return liste.map(q => {
-    let ny;
-    for (let i = 0; i < 20; i++) {
-      ny = nyUdgave(q, Math.floor(Math.random() * 1e9));
-      const noegle = JSON.stringify([ny.spoergsmaal, ny.graf, ny.trekant]);
+  return typer.map(type => {
+    let q;
+    for (let i = 0; i < 50; i++) {
+      q = lavOpgave(type, Math.floor(Math.random() * 1e9));
+      const noegle = JSON.stringify([q.spoergsmaal, q.graf, q.trekant]);
       if (!set.has(noegle)) { set.add(noegle); break; }
     }
-    return ny;
+    return q;
   });
 }

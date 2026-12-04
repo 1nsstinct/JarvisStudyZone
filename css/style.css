@@ -91,9 +91,6 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
 .tilstand label:has(:checked) { border-color: var(--groen); }
 .tilstand input { margin-top: 3px; }
 .tilstand b { display: block; }
-.nyetal { display: flex; gap: 12px; cursor: pointer; }
-.nyetal input { margin-top: 3px; flex: none; }
-.nyetal b { display: block; }
 .antal { display: flex; gap: 8px; }
 .antal label { position: relative; }
 .antal input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }

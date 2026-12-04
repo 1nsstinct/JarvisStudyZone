@@ -1,23 +1,22 @@
 import {
-  loadQuestions, filterQuestions, drawQuestions, drawExam, uniqueTopics, makeItem, checkAnswer,
-  calculateResult, saveProgress, loadProgress, percent, formatTime, shuffle,
+  loadQuestions, loadExam, makeItem, checkAnswer, calculateResult, recordAnswer, saveProgress, loadProgress,
+  percent, formatTime, shuffle, EKSAMENSSAET, HUSK,
 } from "./logic.js";
 import { tegnFigur } from "./graf.js";
-import { findSpoergsmaal, nyeTal } from "./generator.js";
+import { EMNER, findOpgave, lavOpgaver } from "./generator.js";
 
-// Eksamenstilstand: 90 minutter som MCQ-delen i fagbeskrivelsen og 30 spørgsmål som i prøvesættet.
-const EKSAMEN_ANTAL = 30;
+// Eksamenstilstand: 90 minutter som MCQ-delen i fagbeskrivelsen og 30 opgaver som i prøvesættet.
+const EKSAMEN_ANTAL = EKSAMENSSAET.length;
 const EKSAMEN_MINUTTER = 90;
 const QUIZ_NOEGLE = "bamat1.quiz";
 const VALG_NOEGLE = "bamat1.valg3";
 const BOGSTAVER = "ABCDEF";
+const ANTAL = [10, 20, 50];
 
 const app = document.getElementById("app");
 const dialog = document.getElementById("dialog");
-let bank = [];
-let opslag = new Map();
 let fremskridt = { senest: {}, historik: [] };
-let valg = { tilstand: "oeve", antal: 10, emner: [], nyeTal: true };
+let valg = { tilstand: "oeve", antal: 10, emner: [] };
 let quiz = null; // igangværende quiz
 let ur = null;
 
@@ -25,9 +24,6 @@ let ur = null;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const spm = n => `${n} spørgsmål`;
-const find = id => findSpoergsmaal(opslag, id);
-/** Fremskridt gemmes på spørgsmålet i banken, også når tallene var nye. */
-const grundId = id => id.split("~")[0];
 
 /** Tekst med LaTeX mellem $...$ bliver til HTML. Korte formler må ikke knække over to linjer. */
 function tex(tekst) {
@@ -73,16 +69,15 @@ function bekraeft(titel, tekst, ja) {
 // ---------- Forside ----------
 
 function emneRaekke(emne, i) {
-  const qs = filterQuestions(bank, [emne]);
-  const status = qs.map(q => fremskridt.senest[q.id]);
-  const rigtige = status.filter(s => s === true).length;
-  const besvaret = status.filter(s => s !== undefined).length;
-  const felter = status.map(s => `<i class="felt ${s === true ? "ok" : s === false ? "fejl" : ""}"></i>`).join("");
+  const svar = fremskridt.senest[emne] ?? [];
+  const rigtige = svar.filter(Boolean).length;
+  const felter = Array.from({ length: HUSK }, (_, n) =>
+    `<i class="felt ${svar[n] === true ? "ok" : svar[n] === false ? "fejl" : ""}"></i>`).join("");
   return `<label class="raekke">
     <input type="checkbox" name="emne" id="emne-${i}" value="${esc(emne)}" ${valg.emner.includes(emne) ? "checked" : ""}>
     <span class="navn">${esc(emne)}</span>
     <span class="felter" aria-hidden="true">${felter}</span>
-    <span class="tal"><span class="skjult">${besvaret} besvaret, rigtige: </span>${rigtige}/${qs.length}</span>
+    <span class="tal">${svar.length ? `<span class="skjult">Rigtige af de seneste svar: </span>${rigtige}/${svar.length}` : `<span class="skjult">Ikke øvet endnu</span>`}</span>
   </label>`;
 }
 
@@ -129,11 +124,9 @@ function visForside(fokus = true) {
         </fieldset>
         <fieldset id="antal-felt">
           <legend>Antal spørgsmål</legend>
-          <div class="antal">${[10, 20, 0].map(n =>
-            `<label><input type="radio" name="antal" value="${n}" ${valg.antal === n ? "checked" : ""}><span>${n || "Alle"}</span></label>`).join("")}</div>
+          <div class="antal">${ANTAL.map(n =>
+            `<label><input type="radio" name="antal" value="${n}" ${valg.antal === n ? "checked" : ""}><span>${n}</span></label>`).join("")}</div>
         </fieldset>
-        <label class="nyetal"><input type="checkbox" id="nyetal" ${valg.nyeTal ? "checked" : ""}>
-          <span><b>Nye tal hver gang</b>Opgaverne får tilfældige tal. Slå det fra for at få de faste opgaver.</span></label>
         <div class="startlinje">
           <button class="knap primaer stor" id="start">Start</button>
           <p id="opsummering" aria-live="polite"></p>
@@ -145,10 +138,11 @@ function visForside(fokus = true) {
           <h2 id="ark-titel">Vælg emner</h2>
           <label class="alle"><input type="checkbox" id="alle"> Alle emner</label>
         </div>
-        <div>${uniqueTopics(bank).map(emneRaekke).join("")}</div>
+        <div>${Object.keys(EMNER).map(emneRaekke).join("")}</div>
         <p class="forklar" aria-hidden="true">
-          <span><i class="felt ok"></i> Rigtigt sidst</span>
-          <span><i class="felt fejl"></i> Forkert sidst</span>
+          <span>Dine seneste ${HUSK} svar:</span>
+          <span><i class="felt ok"></i> Rigtigt</span>
+          <span><i class="felt fejl"></i> Forkert</span>
           <span><i class="felt"></i> Ikke besvaret</span>
         </p>
       </section>
@@ -168,23 +162,22 @@ function visForside(fokus = true) {
     valg.emner = bokse.filter(b => b.checked).map(b => b.value);
     valg.tilstand = app.querySelector("[name=tilstand]:checked").value;
     valg.antal = Number(app.querySelector("[name=antal]:checked").value);
-    valg.nyeTal = document.getElementById("nyetal").checked;
     alle.checked = valg.emner.length === bokse.length;
     alle.indeterminate = valg.emner.length > 0 && !alle.checked;
     gem(VALG_NOEGLE, valg);
-    const { antal, minutter } = omfang();
-    document.getElementById("antal-felt").hidden = valg.tilstand === "eksamen";
-    document.getElementById("start").disabled = antal === 0;
+    const eksamen = valg.tilstand === "eksamen";
+    document.getElementById("antal-felt").hidden = eksamen;
+    document.getElementById("start").disabled = !valg.emner.length;
     document.getElementById("opsummering").textContent =
-      antal === 0 ? "Vælg mindst ét emne."
-      : `${spm(antal)} fra ${valg.emner.length} ${valg.emner.length === 1 ? "emne" : "emner"}` +
-        (valg.tilstand === "eksamen" ? `, ${minutter} minutter` : "");
+      !valg.emner.length ? "Vælg mindst ét emne."
+      : `${spm(eksamen ? EKSAMEN_ANTAL : valg.antal)} fra ${valg.emner.length} ${valg.emner.length === 1 ? "emne" : "emner"}` +
+        (eksamen ? `, ${EKSAMEN_MINUTTER} minutter` : "");
   };
   alle.addEventListener("change", () => {
     bokse.forEach(b => { b.checked = alle.checked; });
     opdater();
   });
-  app.querySelectorAll("[name=emne],[name=tilstand],[name=antal],#nyetal").forEach(i => i.addEventListener("change", opdater));
+  app.querySelectorAll("[name=emne],[name=tilstand],[name=antal]").forEach(i => i.addEventListener("change", opdater));
   opdater();
 
   paaKlik("fortsaet", () => visQuiz());
@@ -200,27 +193,16 @@ function visForside(fokus = true) {
   });
 }
 
-/** Antal spørgsmål og tid for det aktuelle valg. Færre spørgsmål giver tilsvarende mindre tid. */
-function omfang() {
-  const mulige = filterQuestions(bank, valg.emner).length;
-  const oensket = valg.tilstand === "eksamen" ? EKSAMEN_ANTAL : valg.antal || Infinity;
-  const antal = Math.min(mulige, oensket);
-  return { antal, minutter: Math.ceil(EKSAMEN_MINUTTER * antal / EKSAMEN_ANTAL) };
-}
-
 // ---------- Quiz ----------
 
-/** Starter en quiz ud fra valgene på forsiden, eller en øvelse med spørgsmålene i `kunDisse` (eventuelt med nye tal). */
-function startQuiz(kunDisse = null) {
-  const { antal, minutter } = omfang();
-  const eksamen = !kunDisse && valg.tilstand === "eksamen";
-  const faste = kunDisse ? shuffle(kunDisse.map(q => opslag.get(grundId(q.id))))
-    : (eksamen ? drawExam : drawQuestions)(filterQuestions(bank, valg.emner), antal);
-  const qs = valg.nyeTal ? nyeTal(faste) : faste;
+/** Starter en quiz ud fra valgene på forsiden, eller en øvelse med nye opgaver af netop de givne typer. */
+function startQuiz(typer = null) {
+  const eksamen = !typer && valg.tilstand === "eksamen";
+  const qs = typer ? lavOpgaver(shuffle(typer)) : eksamen ? loadExam(valg.emner) : loadQuestions(valg.emner, valg.antal);
   quiz = {
     items: qs.map(makeItem),
     nr: 0,
-    deadline: eksamen ? Date.now() + minutter * 60000 : null, // null = øvetilstand
+    deadline: eksamen ? Date.now() + EKSAMEN_MINUTTER * 60000 : null, // null = øvetilstand
   };
   gem(QUIZ_NOEGLE, quiz);
   visQuiz();
@@ -234,7 +216,7 @@ function visQuiz(fokus = true) {
     ur = setInterval(tik, 500);
   }
   const item = quiz.items[quiz.nr];
-  const q = find(item.id);
+  const q = findOpgave(item.id);
   const n = quiz.items.length;
   const facit = !eksamen && item.svar !== null;
   const rigtig = facit && checkAnswer(q, item.svar);
@@ -290,7 +272,8 @@ function svar(opr) {
   const item = quiz.items[quiz.nr];
   item.svar = opr;
   if (quiz.deadline === null) {
-    fremskridt.senest[grundId(item.id)] = checkAnswer(find(item.id), opr);
+    const q = findOpgave(item.id);
+    recordAnswer(fremskridt, q.emne, checkAnswer(q, opr));
     saveProgress(fremskridt);
   }
   gem(QUIZ_NOEGLE, quiz);
@@ -344,15 +327,15 @@ function afslut(tidUdloebet = false) {
   const eksamen = quiz.deadline !== null;
   const besvarelser = quiz.items
     .filter(x => eksamen || x.svar !== null)
-    .map(x => ({ q: find(x.id), svar: x.svar }));
+    .map(x => ({ q: findOpgave(x.id), svar: x.svar }));
   quiz = null;
   gem(QUIZ_NOEGLE, null);
   if (!besvarelser.length) {
     visForside();
     return;
   }
-  for (const b of besvarelser) {
-    if (b.svar !== null) fremskridt.senest[grundId(b.q.id)] = checkAnswer(b.q, b.svar);
+  if (eksamen) { // i øvetilstand er svarene allerede gemt
+    for (const b of besvarelser) if (b.svar !== null) recordAnswer(fremskridt, b.q.emne, checkAnswer(b.q, b.svar));
   }
   const resultat = calculateResult(besvarelser);
   fremskridt.historik.push({
@@ -382,7 +365,7 @@ function visResultat({ besvarelser, resultat, tidUdloebet, gemt }) {
         <p>${forkerte.length ? `Svagest denne gang: <b>${svageste.map(esc).join(", ")}</b>.` : "Du svarede rigtigt på alt."}</p>
         ${gemt ? "" : "<p>Browseren tillod ikke, at resultatet blev gemt.</p>"}
         <div class="knapper">
-          ${forkerte.length ? `<button class="knap primaer" id="kun-forkerte">Øv de forkerte${valg.nyeTal ? " med nye tal" : ""} (${forkerte.length})</button>` : ""}
+          ${forkerte.length ? `<button class="knap primaer" id="kun-forkerte">Øv de forkerte med nye tal (${forkerte.length})</button>` : ""}
           <button class="knap" id="forfra">Start forfra</button>
           <button class="knap" id="hjem">Til forsiden</button>
         </div>
@@ -410,7 +393,7 @@ function visResultat({ besvarelser, resultat, tidUdloebet, gemt }) {
       </section>` : ""}
     </div>`);
 
-  paaKlik("kun-forkerte", () => startQuiz(forkerte.map(b => b.q)));
+  paaKlik("kun-forkerte", () => startQuiz(forkerte.map(b => b.q.type)));
   paaKlik("forfra", () => startQuiz());
   paaKlik("hjem", () => visForside());
 }
@@ -427,28 +410,19 @@ document.addEventListener("keydown", e => {
   else if (quiz.deadline !== null && e.key === "ArrowLeft") gaaTil(quiz.nr - 1);
 });
 
-/** En gemt quiz kan kun fortsættes, hvis dens spørgsmål stadig findes i banken. */
+/** En gemt quiz kan kun fortsættes, hvis dens opgaver stadig kan genskabes. */
 function gyldigQuiz(g) {
   return Array.isArray(g?.items) && Boolean(g.items[g.nr]) &&
-    g.items.every(x => find(x.id)?.muligheder.length === x.orden?.length);
+    g.items.every(x => findOpgave(x.id)?.muligheder.length === x.orden?.length);
 }
 
-async function begynd() {
-  try {
-    bank = await loadQuestions();
-  } catch (fejl) {
-    console.error(fejl);
-    vis(`<p class="besked"><b>Spørgsmålene kunne ikke hentes.</b><br>${esc(fejl.message)}</p>`);
-    return;
-  }
-  opslag = new Map(bank.map(q => [q.id, q]));
+function begynd() {
   fremskridt = loadProgress();
-  const emner = uniqueTopics(bank);
+  const emner = Object.keys(EMNER);
   const gemtValg = hent(VALG_NOEGLE);
   valg = {
     tilstand: gemtValg?.tilstand === "eksamen" ? "eksamen" : "oeve",
-    antal: [10, 20, 0].includes(gemtValg?.antal) ? gemtValg.antal : 10,
-    nyeTal: gemtValg?.nyeTal !== false,
+    antal: ANTAL.includes(gemtValg?.antal) ? gemtValg.antal : 10,
     emner: Array.isArray(gemtValg?.emner) ? emner.filter(e => gemtValg.emner.includes(e)) : emner,
   };
   const gemtQuiz = hent(QUIZ_NOEGLE);
