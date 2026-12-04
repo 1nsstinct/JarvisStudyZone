@@ -2,7 +2,7 @@
 //
 // En skabelon får terningen `r` og returnerer
 //   { spm, svar, forkerte, fyld?, forklaring, graf?, trekant?, svaer? }  eller null, hvis tallene ikke duer.
-// Hver svarmulighed er [LaTeX, værdi]. Værdien er et tal, en liste af tal eller en funktion af x, og den
+// Hver svarmulighed er [LaTeX, værdi], eller ord(tekst, værdi) for et svar i ord. Værdien er et tal, en liste af tal eller en funktion af x, og den
 // bruges til at sortere forkerte svar fra, som er lig det rigtige. `fyld` bruges kun, hvis der mangler forkerte svar.
 
 const R = String.raw;
@@ -80,6 +80,7 @@ const polaer = (r, t, rTekst = r) => [
   [r * Math.cos(t * Math.PI / 12), r * Math.sin(t * Math.PI / 12)],
 ];
 const heltal = n => [`${n}`, n];
+const ord = (tekst, vaerdi) => [tekst, vaerdi, true];
 const naboer = n => [1, -1, 2, -2, 3].map(d => heltal(n + d));
 const broekvaerdi = (n, d) => [broek(n, d), n / d];
 const UENDELIG = [R`\infty`, Infinity];
@@ -93,14 +94,14 @@ const faktorer = (p, q) => (p === q ? (p === 0 ? "x^2" : `${faktor(p)}^2`) : p &
 export const EMNER = {
   "Algebra og grafer": ["graf: ret linje", "graf: svingning", "graf: parabel", "faktoriser"],
   "Lineær algebra": ["matrixprodukt", "matrixelement", "ligninger"],
-  "Vektorer": ["krydsprodukt", "længde"],
+  "Vektorer": ["krydsprodukt", "længde", "vinkel"],
   "Differentiering": ["afledet: kæderegel", "afledet: produktregel"],
   "Komplekse tal": ["kompleks sum", "kompleks produkt", "kompleks division", "kompleks polær", "kompleks produkt, polær"],
   "Potenser og logaritmer": ["potensregler", "logaritmeregler"],
   "Trigonometri": ["trekant"],
   "Grænseværdier": ["grænseværdi: indsæt", "grænseværdi: 0/0", "grænseværdi: uendelig"],
-  "Integration": ["ubestemt integral", "bestemt integral", "integral af 1/x"],
-  "Differentialligninger": ["simpel differentialligning", "generel løsning"],
+  "Integration": ["ubestemt integral", "bestemt integral", "integral af 1/x", "uegentligt integral"],
+  "Differentialligninger": ["simpel differentialligning", "generel løsning", "dæmpning"],
 };
 
 const HVILKEN = "Hvilken funktion er vist her?";
@@ -611,6 +612,99 @@ export const SKABELONER = {
       forklaring: `Ligningen $y' = ky$ har løsningen $y = Ae^{kx}$, så her er den $${u(1)[0]}$. Der må ikke lægges en ekstra konstant til, for så passer højresiden ikke.`,
     };
   },
+
+  // De sidste tre er ikke med i prøvesættet, men har været brugt ved tidligere eksamener.
+
+  "vinkel"(r) {
+    const u = t => [vinkel(t), [Math.cos(t * Math.PI / 12), Math.sin(t * Math.PI / 12)]], k = r.tal(1, 4);
+    if (r.tal(0, 1)) { // vektorens egen vinkel
+      const ref = r.vaelg([2, 3, 4]), sx = r.vaelg([1, -1]), sy = r.vaelg([1, -1]), t = sy * (sx > 0 ? ref : 12 - ref);
+      const W = R`\sqrt{3}`, [x, y] = { 2: [W, ""], 3: ["", ""], 4: ["", W] }[ref];
+      const tanv = { 2: R`\frac{1}{\sqrt{3}}`, 3: "1", 4: W }[ref], kvadrant = sx > 0 ? (sy > 0 ? 1 : 4) : sy > 0 ? 2 : 3;
+      return {
+        svaer: 2,
+        spm: R`Hvilken vinkel danner vektoren $\vec{a} = ${sum([sx * k, x + R`\vec{i}`], [sy * k, y + R`\vec{j}`])}$ med den positive $x$-akse? Vinklen regnes positiv mod uret.`,
+        svar: u(t), forkerte: [u(-t), u(t > 0 ? 12 - t : -12 - t), u(t > 0 ? t - 12 : t + 12)],
+        fyld: [2, 3, 4].filter(v => v !== ref).map(v => u(sy * (sx > 0 ? v : 12 - v))),
+        forklaring: R`Uden fortegn er $\tan(v) = ${tanv}$, så vinklen til $x$-aksen er $${vinkel(ref)}$. Vektoren peger ind i ${kvadrant}. kvadrant, så vinklen er $${vinkel(t)}$.`,
+      };
+    }
+    let a, b, t;
+    if (r.tal(0, 1)) { // i planen: drej a, så vinklen bliver 45, 90 eller 135 grader
+      const [x, y] = [r.tal(-3, 3), r.tal(-3, 3)], s = r.vaelg([1, -1]);
+      if (!x && !y) return null;
+      t = r.vaelg([3, 6, 9]);
+      const [c, d] = { 3: [1, s], 6: [0, s], 9: [-1, s] }[t];
+      a = [x, y, 0]; b = [c * x - d * y, d * x + c * y, 0];
+    } else { // i rummet: to vektorer med én fælles koordinat giver 60 eller 120 grader
+      const s = [0, 0, 0, 0].map(() => r.vaelg([1, -1])), akser = r.bland([0, 1, 2]), m = r.tal(1, 3), n = r.tal(1, 3);
+      a = [0, 0, 0]; b = [0, 0, 0];
+      a[akser[0]] = s[0] * m; a[akser[1]] = s[1] * m; b[akser[0]] = s[2] * n; b[akser[2]] = s[3] * n;
+      t = s[0] === s[2] ? 4 : 8;
+    }
+    b = b.map(v => v + 0);
+    const prik = a.reduce((s, v, i) => s + v * b[i], 0), kv = v => v.reduce((s, x) => s + x * x, 0);
+    const cos = { 3: R`\frac{\sqrt{2}}{2}`, 4: R`\frac{1}{2}`, 6: "0", 8: R`-\frac{1}{2}`, 9: R`-\frac{\sqrt{2}}{2}` }[t];
+    return {
+      svaer: 2,
+      spm: R`Hvad er vinklen mellem vektorerne $\vec{a} = ${vektor(a)}$ og $\vec{b} = ${vektor(b)}$?`,
+      svar: u(t), forkerte: t === 6 ? [u(3), u(4), u(9), u(12)] : [u(12 - t), u(6), u(t === 3 || t === 9 ? 4 : 3), u(t === 3 || t === 9 ? 8 : 9)],
+      fyld: [u(2)],
+      forklaring: R`$\vec{a}\cdot\vec{b} = ${prik}$, $|\vec{a}| = ${rod(kv(a))}$ og $|\vec{b}| = ${rod(kv(b))}$. Derfor er $\cos(v) = \frac{\vec{a}\cdot\vec{b}}{|\vec{a}||\vec{b}|} = ${cos}$, så $v = ${vinkel(t)}$.` +
+        (t === 6 ? " Når prikproduktet er $0$, står vektorerne altid vinkelret på hinanden." : ""),
+    };
+  },
+
+  "uegentligt integral"(r) {
+    const DIV = ord("Integralet er divergent", Infinity), k = r.tal(1, 6), type = r.vaelg(["potens", "potens", "exp", "rod", "divergent"]);
+    const spm = (a, b, f) => R`Bestem værdien af $\displaystyle\int_{${a}}^{${b}} ${f}\,dx$.`, INF = R`\infty`;
+    if (type === "potens") { // k / x^n fra a til uendelig
+      const a = r.tal(1, 4), n = r.tal(2, 4), N = (n - 1) * a ** (n - 1);
+      if (N > 32) return null;
+      const h = gcd(k, n - 1), F = R`-\frac{${k / h}}{${sum([(n - 1) / h, pot("x", n - 1)])}}`;
+      return { svaer: 2, spm: spm(a, INF, R`\frac{${k}}{x^{${n}}}`), svar: broekvaerdi(k, N),
+        forkerte: [DIV, broekvaerdi(-k, N), broekvaerdi(k, a ** n), broekvaerdi(k * (n - 1), a ** (n - 1)), broekvaerdi(k, (n + 1) * a ** (n + 1))], fyld: [heltal(0), heltal(k + 1)],
+        forklaring: R`Stamfunktionen er $${F}$, som går mod $0$ for $x\to\infty$. Integralet er derfor $0 - \left(-${broek(k, N)}\right) = ${broek(k, N)}$.` };
+    }
+    if (type === "exp") { // k e^(-mx) fra 0 til uendelig
+      const m = r.tal(1, 5), e = `e^{${sum([-m, "x"])}}`;
+      return { svaer: 2, spm: spm(0, INF, sum([k, e])), svar: broekvaerdi(k, m),
+        forkerte: [DIV, broekvaerdi(-k, m), heltal(k * m), heltal(0)], fyld: [heltal(k), heltal(k + m)],
+        forklaring: R`Stamfunktionen er $${foran(-k, m, e)}$, som går mod $0$ for $x\to\infty$ og er $${broek(-k, m)}$ i $x = 0$. Integralet er $0 - \left(${broek(-k, m)}\right) = ${broek(k, m)}$.` };
+    }
+    if (type === "rod") { // k / sqrt(x) fra 0 til b
+      const q = r.tal(1, 4), b = q * q;
+      return { svaer: 2, spm: spm(0, b, R`\frac{${k}}{\sqrt{x}}`), svar: heltal(2 * k * q),
+        forkerte: [DIV, heltal(k * q), broekvaerdi(k, q), broekvaerdi(k, 2 * q)], fyld: naboer(2 * k * q),
+        forklaring: R`Funktionen går mod $\infty$ for $x\to 0$, men stamfunktionen $${2 * k}\sqrt{x}$ går mod $0$. Integralet er $${2 * k}\sqrt{${b}} - 0 = ${2 * k * q}$.` };
+    }
+    const a = r.tal(1, 5), rodform = r.tal(0, 1);
+    return { svaer: 2, spm: spm(a, INF, rodform ? R`\frac{${k}}{\sqrt{x}}` : R`\frac{${k}}{x}`), svar: DIV,
+      forkerte: [heltal(0), heltal(k), broekvaerdi(k, a), rodform ? [rod(4 * k * k * a), 2 * k * Math.sqrt(a)] : [sum([k, R`\ln(${a + 1})`]), k * Math.log(a + 1)]],
+      fyld: [heltal(1), heltal(k + 1)],
+      forklaring: R`Stamfunktionen er $${rodform ? R`${2 * k}\sqrt{x}` : sum([k, R`\ln(x)`])}$, som går mod $\infty$ for $x\to\infty$. Integralet er derfor divergent. Husk, at $\int_1^{\infty}\frac{1}{x^p}\,dx$ kun er konvergent for $p > 1$.` };
+  },
+
+  "dæmpning"(r) {
+    const slags = ["Overdæmpet", "Kritisk dæmpet", "Underdæmpet", "Ikke dæmpet"].map((t, i) => ord(t, i));
+    const nr = r.tal(0, 3), m = r.tal(1, 2);
+    let a = m, b, c;
+    if (nr === 0) { const p = r.tal(1, 4), q = p + r.tal(1, 3); b = m * (p + q); c = m * p * q; }
+    else if (nr === 1) { const p = r.tal(1, 5); b = 2 * m * p; c = m * p * p; }
+    else if (nr === 2) { b = r.tal(1, 6); c = r.tal(1, 20); if (b * b >= 4 * a * c) return null; }
+    else { b = 0; c = r.tal(1, 25); }
+    const D = b * b - 4 * a * c;
+    return {
+      spm: `Et svingende system er beskrevet ved $${sum([a, "x''"], [b, "x'"], [c, "x"])} = 0$. Hvordan er systemet dæmpet?`,
+      svar: slags[nr], forkerte: slags.filter((_, i) => i !== nr),
+      forklaring: nr === 3
+        ? "Der er ikke noget led med $x'$, så der er ingen dæmpning. Systemet svinger videre med samme amplitude."
+        : R`Regn diskriminanten: $D = ${b}^2 - 4\cdot ${a}\cdot ${c} = ${D}$. ` + [
+          "$D > 0$ giver to reelle rødder, så systemet er overdæmpet og svinger ikke.",
+          "$D = 0$ giver én dobbeltrod, så systemet er kritisk dæmpet.",
+          "$D < 0$ giver komplekse rødder, så systemet svinger med aftagende amplitude. Det er underdæmpet."][nr],
+    };
+  },
 };
 
 // ---------- Fra frø til færdig opgave ----------
@@ -634,7 +728,7 @@ export function lavOpgave(type, froe) {
     return {
       id: `${type}~${froe}`, type, emne: Object.keys(EMNER).find(e => EMNER[e].includes(type)), svaerhed: o.svaer ?? 1,
       ...(o.graf && { graf: o.graf }), ...(o.trekant && { trekant: o.trekant }),
-      spoergsmaal: o.spm, muligheder: valgt.map(([t]) => `$${t}$`), korrekt: 0, forklaring: o.forklaring,
+      spoergsmaal: o.spm, muligheder: valgt.map(([t, , erOrd]) => (erOrd ? t : `$${t}$`)), korrekt: 0, forklaring: o.forklaring,
     };
   }
   throw new Error(`Skabelonen "${type}" kunne ikke lave en opgave med frø ${froe}`);

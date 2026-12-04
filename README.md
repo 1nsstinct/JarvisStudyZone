@@ -17,7 +17,7 @@ Browseren må ikke hente JavaScript-modulerne, når `index.html` åbnes direkte,
 
 | Fil | Indhold |
 | --- | --- |
-| `js/generator.js` | Skabelonerne: én for hver af de 27 opgavetyper i prøvesættet |
+| `js/generator.js` | Skabelonerne: de 27 opgavetyper i prøvesættet samt vinkler, uegentlige integraler og dæmpning |
 | `js/logic.js` | `loadQuestions`, `loadExam`, `shuffle`, `checkAnswer`, `calculateResult`, `saveProgress`, `loadProgress` |
 | `js/graf.js` | Tegner grafer og trekanter |
 | `js/app.js` | Forside, quiz og resultatside |
@@ -47,7 +47,7 @@ ud fra typiske fejl. Sådan ser en skabelon ud:
 - Der skal være mindst 3 forskellige forkerte svar. `fyld` er ekstra svar, der kun bruges, hvis der mangler nogle.
 - Returnér `null`, hvis tallene ikke duer, så prøves der igen.
 - `graf` tegner y = a · f(b(x − c)) + d, og `trekant` tegner en retvinklet trekant med ukendt højde. Se `js/graf.js`.
-- Skriv også typen på et emne i `EMNER` og i `EKSAMENSSAET` i `js/logic.js`, og åbn `tests.html` for at kontrollere den.
+- Skriv også typen på et emne i `EMNER`. Skal den med i eksamenen, så skriv den i `EKSAMENSSAET` i `js/logic.js`. Åbn `tests.html` for at kontrollere den.
 - Opgaverne skal kunne løses med papir og blyant.
 
 En opgaves id er typen og et frø, fx `krydsprodukt~48213`. Samme frø giver samme opgave, så en quiz kan fortsættes efter genindlæsning.
@@ -56,4 +56,5 @@ En opgaves id er typen og et frø, fx `krydsprodukt~48213`. Samme frø giver sam
 
 Eksamenen har 30 opgaver med samme fordeling af typer som prøvesættet (`EKSAMENSSAET` i `js/logic.js`).
 Vælges kun nogle af emnerne, fyldes der op med flere opgaver fra dem.
+Vinkler, uegentlige integraler og dæmpning er ikke i prøvesættet, så de kommer i øvelser og kun i en eksamen som fyld.
 Tidsgrænsen på 90 minutter svarer til MCQ-delen i fagbeskrivelsen og kan ændres øverst i `js/app.js`.
