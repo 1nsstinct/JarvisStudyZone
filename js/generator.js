@@ -438,12 +438,15 @@ export const SKABELONER = {
       const t = r.vaelg([[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [8, 15, 17], [15, 8, 17]]), k = r.tal(1, t[2] === 5 ? 5 : 2);
       a = t[0] * k; c = t[2] * k;
     } else { a = r.tal(1, 9); c = a + r.tal(1, 5); }
-    const n = c * c - a * a, h = Math.sqrt(n), hel = Number.isInteger(h), u = n => [rod(n), Math.sqrt(n)];
+    // Svarmulighederne vises som uforkortet √n, så svaret ikke kan genkendes på formen A√B.
+    const n = c * c - a * a, h = Math.sqrt(n), hel = Number.isInteger(h);
+    const u = n => (Number.isInteger(Math.sqrt(n)) ? heltal(Math.sqrt(n)) : [R`\sqrt{${n}}`, Math.sqrt(n)]);
+    const hTekst = hel ? `${h}` : rod(n) === R`\sqrt{${n}}` ? R`\sqrt{${n}}` : R`\sqrt{${n}} = ${rod(n)}`;
     return {
       spm: "Bestem højden $h$ i denne trekant.", trekant: { a, c },
       svar: u(n), forkerte: [heltal(c - a), u(a * a + c * c), ...(hel ? [heltal(h + r.vaelg([1, 2])), heltal(h - 1)] : [heltal(n), u(n + 2)])],
       fyld: [heltal(a + c), heltal(c)],
-      forklaring: R`Pythagoras: $h^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${n}$, så $h = ${rod(n)}$. Hypotenusen $c$ er den længste side, så der skal trækkes fra.`,
+      forklaring: R`Pythagoras: $h^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${n}$, så $h = ${hTekst}$. Hypotenusen $c$ er den længste side, så der skal trækkes fra.`,
     };
   },
 
