@@ -17,7 +17,7 @@ Browseren må ikke hente JavaScript-modulerne, når `index.html` åbnes direkte,
 
 | Fil | Indhold |
 | --- | --- |
-| `js/generator.js` | Skabelonerne: de 27 opgavetyper i prøvesættet samt vinkler, uegentlige integraler og dæmpning |
+| `js/generator.js` | Skabelonerne: de 27 opgavetyper i prøvesættet samt omskrivning, vinkler, uegentlige integraler og dæmpning |
 | `js/logic.js` | `loadQuestions`, `loadExam`, `shuffle`, `checkAnswer`, `calculateResult`, `saveProgress`, `loadProgress` |
 | `js/graf.js` | Tegner grafer og trekanter |
 | `js/app.js` | Forside, quiz og resultatside |
@@ -56,5 +56,5 @@ En opgaves id er typen og et frø, fx `krydsprodukt~48213`. Samme frø giver sam
 
 Eksamenen har 30 opgaver med samme fordeling af typer som prøvesættet (`EKSAMENSSAET` i `js/logic.js`).
 Vælges kun nogle af emnerne, fyldes der op med flere opgaver fra dem.
-Vinkler, uegentlige integraler og dæmpning er ikke i prøvesættet, så de kommer i øvelser og kun i en eksamen som fyld.
+Omskrivning, vinkler, uegentlige integraler og dæmpning er ikke i prøvesættet, så de kommer i øvelser og kun i en eksamen som fyld.
 Tidsgrænsen på 90 minutter svarer til MCQ-delen i fagbeskrivelsen og kan ændres øverst i `js/app.js`.

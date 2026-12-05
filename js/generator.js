@@ -92,7 +92,7 @@ const faktorer = (p, q) => (p === q ? (p === 0 ? "x^2" : `${faktor(p)}^2`) : p &
 
 /** Emnerne på forsiden og de skabeloner, der hører til hvert emne. */
 export const EMNER = {
-  "Algebra og grafer": ["graf: ret linje", "graf: svingning", "graf: parabel", "faktoriser"],
+  "Algebra og grafer": ["graf: ret linje", "graf: svingning", "graf: parabel", "faktoriser", "omskriv"],
   "Lineær algebra": ["matrixprodukt", "matrixelement", "ligninger"],
   "Vektorer": ["krydsprodukt", "længde", "vinkel"],
   "Differentiering": ["afledet: kæderegel", "afledet: produktregel"],
@@ -613,7 +613,42 @@ export const SKABELONER = {
     };
   },
 
-  // De sidste tre er ikke med i prøvesættet, men har været brugt ved tidligere eksamener.
+  // De sidste fire er ikke med i prøvesættet, men har været brugt ved tidligere eksamener.
+
+  "omskriv"(r) {
+    const a = r.tal(1, 5), k = r.tal(2, 6), s = r.vaelg([1, -1]);
+    const xp = sum([1, "x"], [s * a, ""]), xm = sum([1, "x"], [-s * a, ""]), kv = `x^2 - ${a * a}`;
+    const spm = f => R`Hvad kan funktionen $f(x) = ${f}$ omskrives til?`, u = (t, f) => [t, f];
+    const P = x => x + s * a, M = x => x - s * a, ikke = R`Det gælder for $x \neq \pm ${a}$.`;
+    const kvadrat = `3. kvadratsætning: $${kv} = (${xp})(${xm})$`;
+    const type = r.vaelg(["kvadrat", "kvadrat", "deling", "trinom"]);
+    if (type === "kvadrat") { // k(x+a)^2 / (x^2 - a^2)
+      return {
+        svaer: 2, spm: spm(R`\dfrac{${k}(${xp})^2}{${kv}}`),
+        svar: u(R`\dfrac{${k}(${xp})}{${xm}}`, x => k * P(x) / M(x)),
+        forkerte: [u(R`\dfrac{${k}(${xm})}{${xp}}`, x => k * M(x) / P(x)), u(R`\dfrac{${xp}}{${xm}}`, x => P(x) / M(x)), u(`${k}`, () => k),
+          u(R`\dfrac{${k}(${xp})^2}{${xm}}`, x => k * P(x) ** 2 / M(x)), u(`${k}(${xp})`, x => k * P(x))],
+        forklaring: R`Faktoriser nævneren med ${kvadrat}. Så går én faktor $(${xp})$ ud: $\dfrac{${k}(${xp})(${xp})}{(${xp})(${xm})} = \dfrac{${k}(${xp})}{${xm}}$. ${ikke}`,
+      };
+    }
+    if (type === "deling") { // (x^2 - a^2) / (k(x - a))
+      return {
+        spm: spm(R`\dfrac{${kv}}{${k}(${xm})}`),
+        svar: u(R`\dfrac{${xp}}{${k}}`, x => P(x) / k),
+        forkerte: [u(R`\dfrac{${xm}}{${k}}`, x => M(x) / k), u(xp, P), u(R`\dfrac{x}{${k}}`, x => x / k), u(`${k}(${xp})`, x => k * P(x))],
+        forklaring: R`Faktoriser tælleren med ${kvadrat}. Så går $(${xm})$ ud, og tilbage står $\dfrac{${xp}}{${k}}$. ${ikke}`,
+      };
+    }
+    const b = r.ej0(-5, 5); // (x + a)(x + b) / (x + a), skrevet ud i tælleren
+    if (b === s * a || b === -s * a) return null;
+    const xb = sum([1, "x"], [b, ""]), xmb = sum([1, "x"], [-b, ""]);
+    return {
+      spm: spm(R`\dfrac{${sum([1, "x^2"], [s * a + b, "x"], [s * a * b, ""])}}{${xp}}`),
+      svar: u(xb, x => x + b),
+      forkerte: [u(xmb, x => x - b), u(xm, M), u(sum([1, "x"], [s * a + b, ""]), x => x + s * a + b), u(sum([1, "x"], [s * a * b, ""]), x => x + s * a * b)],
+      forklaring: R`Faktoriser tælleren: to tal med produktet $${s * a * b}$ og summen $${s * a + b}$ er $${s * a}$ og $${b}$, så tælleren er $(${xp})(${xb})$. Så går $(${xp})$ ud, og tilbage står $${xb}$. Det gælder for $x \neq ${-s * a}$.`,
+    };
+  },
 
   "vinkel"(r) {
     const u = t => [vinkel(t), [Math.cos(t * Math.PI / 12), Math.sin(t * Math.PI / 12)]], k = r.tal(1, 4);

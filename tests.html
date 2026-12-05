@@ -48,9 +48,9 @@
     const taeller = liste => liste.reduce((s, x) => ({ ...s, [x]: (s[x] ?? 0) + 1 }), {});
     const proeve = typer.flatMap(t => [1, 2, 3].map(f => lavOpgave(t, f)));
 
-    await test("Hver skabelon hører til præcis ét emne, og kun tre er uden for prøvesættet", () => {
+    await test("Hver skabelon hører til præcis ét emne, og kun fire er uden for prøvesættet", () => {
       ens(Object.values(EMNER).flat().sort(), [...typer].sort());
-      ens(typer.filter(t => !L.EKSAMENSSAET.includes(t)), ["vinkel", "uegentligt integral", "dæmpning"]);
+      ens(typer.filter(t => !L.EKSAMENSSAET.includes(t)), ["omskriv", "vinkel", "uegentligt integral", "dæmpning"]);
       ens(L.EKSAMENSSAET.filter(t => !typer.includes(t)), []);
       ens(L.EKSAMENSSAET.length, 30);
     });
