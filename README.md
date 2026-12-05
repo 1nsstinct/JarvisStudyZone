@@ -5,14 +5,6 @@ og se hvilke emner der er svagest. Alt kører i browseren uden backend, login el
 
 Alle opgaver laves af skabeloner med tilfældige tal. De er selvlavede efter opgavetyperne i et prøvesæt og ikke tidligere eksamensopgaver. Projektet er ikke tilknyttet SDU.
 
-## Kør siden
-
-Browseren må ikke hente JavaScript-modulerne, når `index.html` åbnes direkte, så siden skal køre gennem en webserver:
-
-- **GitHub Pages:** https://1nsstinct.github.io/JarvisStudyZone/, når Pages er slået til (Settings, Pages, Deploy from a branch, main).
-- **VS Code:** højreklik på `index.html` og vælg "Open with Live Server".
-- **Terminal (Mac, eller Windows med Python):** kør `python3 -m http.server 8080` i mappen (`python` på Windows), og åbn http://localhost:8080.
-
 ## Filer
 
 | Fil | Indhold |
