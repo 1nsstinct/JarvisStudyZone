@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Øv den skriftlige del af BA-MAT1: 10 opgaver på 2½ time med fulde løsninger.">
+  <title>MAT1-træner: skriftlig del</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a6b4a'/%3E%3Ccircle cx='10' cy='16' r='5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='23' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app" tabindex="-1">
+    <p class="besked" id="opstart">Henter opgaver …</p>
+  </main>
+  <footer>
+    Opgaverne er selvlavede efter opgavetyperne i tidligere eksamenssæt. Siden er ikke tilknyttet SDU.
+    Dine resultater gemmes kun i denne browser.
+  </footer>
+
+  <dialog id="dialog" aria-labelledby="dialog-titel">
+    <h2 id="dialog-titel"></h2>
+    <p id="dialog-tekst"></p>
+    <form method="dialog" class="knapper">
+      <button class="knap" value="nej">Annuller</button>
+      <button class="knap primaer" value="ja" id="dialog-ja"></button>
+    </form>
+  </dialog>
+
+  <script>
+    if (location.protocol === "file:") {
+      document.getElementById("opstart").textContent =
+        "Siden kan ikke åbnes direkte som fil. Brug adressen på GitHub Pages, eller åbn den med Live Server i VS Code.";
+    }
+  </script>
+  <script src="vendor/katex/katex.min.js"></script>
+  <script type="module" src="js/skriftlig.js"></script>
+</body>
+</html>

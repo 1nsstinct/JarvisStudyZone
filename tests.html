@@ -18,6 +18,7 @@
     import * as L from "./js/logic.js";
     import { tegnFigur } from "./js/graf.js";
     import { EMNER, SKABELONER, lavOpgave, lavOpgaver, findOpgave } from "./js/generator.js";
+    import { SAET, SKRIFTLIGE, lavSkriftlig, lavSaet, findSkriftlig } from "./js/skriftlig-opgaver.js";
 
     let fejlet = 0, antal = 0;
     async function test(navn, fn) {
@@ -138,6 +139,28 @@
       const lager = falsktLager();
       lager.setItem(L.NOEGLE, JSON.stringify({ senest: { "kryds-201": true, A: [true] }, historik: [{ rigtige: 1, antal: 2 }] }));
       ens(L.loadProgress(lager), { senest: { A: [true] }, historik: [{ rigtige: 1, antal: 2 }] });
+    });
+    await test("Den skriftlige del: hver opgavetype er på en plads, og 200 opgaver af hver type kan vises", () => {
+      ens(Object.keys(SKRIFTLIGE).sort(), SAET.flatMap(([, t]) => t).sort());
+      ens(SAET.length, 10);
+      for (const t of Object.keys(SKRIFTLIGE)) {
+        const set = new Set();
+        for (let froe = 1; froe <= 200; froe++) {
+          const o = lavSkriftlig(t, froe);
+          const tekst = [o.spm, o.svar, ...o.loesning].join(" ");
+          if (/NaN|undefined|Infinity|\[object|null/.test(tekst)) throw new Error(`${o.id}: ${tekst}`);
+          if ((tekst.match(/\$/g) || []).length % 2) throw new Error(`${o.id}: ulige antal $`);
+          for (const m of tekst.matchAll(/\$([^$]+)\$/g)) katex.renderToString(m[1], { throwOnError: true, strict: "ignore" });
+          set.add(o.spm);
+        }
+        if (set.size < 12) throw new Error(`${t}: kun ${set.size} forskellige opgaver`);
+      }
+    });
+    await test("Et skriftligt sæt har én opgave fra hver plads og kan genskabes", () => {
+      const ids = lavSaet();
+      ens(ids.map(id => findSkriftlig(id).emne), SAET.map(([e]) => e));
+      for (const id of ids) ens(findSkriftlig(id), findSkriftlig(id));
+      ens(findSkriftlig("findes-ikke~1"), undefined);
     });
     await test("Tid vises som minutter og sekunder", () =>
       ens([90 * 60000, 61000, -5].map(L.formatTime), ["90:00", "1:01", "0:00"]));

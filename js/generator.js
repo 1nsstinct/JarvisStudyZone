@@ -175,7 +175,7 @@ export const SKABELONER = {
   },
 
   "faktoriser"(r) {
-    const p = r.ej0(-7, 7), q = r.ej0(-7, 7);
+    const p = r.ej0(-5, 5), q = r.ej0(-5, 5);
     const u = (p, q) => [faktorer(-p, -q), x => (x + p) * (x + q)];
     return {
       spm: `Faktoriser udtrykket $${sum([1, "x^2"], [p + q, "x"], [p * q, ""])}$.`,
@@ -185,7 +185,7 @@ export const SKABELONER = {
   },
 
   "matrixprodukt"(r) {
-    const M = () => [0, 1].map(() => [0, 1].map(() => r.tal(-2, 4)));
+    const M = () => [0, 1].map(() => [0, 1].map(() => r.tal(-2, 3)));
     const A = M(), B = M(), C = gange(A, B);
     const u = M => [matrix(M), M.flat()];
     const aendr = (i, j, d) => C.map((rk, a) => rk.map((v, b) => v + (a === i && b === j ? d : 0)));
@@ -199,7 +199,7 @@ export const SKABELONER = {
   },
 
   "matrixelement"(r) {
-    const M = (n, m) => Array.from({ length: n }, () => Array.from({ length: m }, () => r.tal(-4, 4)));
+    const M = (n, m) => Array.from({ length: n }, () => Array.from({ length: m }, () => r.tal(-3, 3)));
     const A = M(2, 3), B = M(3, 2), C = gange(B, A), AB = gange(A, B), i = r.tal(0, 2), j = r.tal(0, 2);
     const [b1, b2] = B[i], [a1, a2] = [A[0][j], A[1][j]], c = C[i][j];
     return {
@@ -244,7 +244,7 @@ export const SKABELONER = {
   },
 
   "længde"(r) {
-    const a = r.ej0(-6, 6), b = r.ej0(-6, 6), n = a * a + b * b, [p, q] = [Math.abs(a), Math.abs(b)];
+    const a = r.ej0(-5, 5), b = r.ej0(-5, 5), n = a * a + b * b, [p, q] = [Math.abs(a), Math.abs(b)];
     const u = n => [rod(n), Math.sqrt(n)];
     const led = k => (Number.isInteger(Math.sqrt(k)) ? `${Math.sqrt(k)}` : rod(k));
     const uforkortet = R`\sqrt{${n}}`;
@@ -321,7 +321,7 @@ export const SKABELONER = {
   },
 
   "kompleks sum"(r) {
-    const [a, b, c, d] = [0, 0, 0, 0].map(() => r.ej0(-6, 6)), u = (a, b) => [kompl(a, b), [a, b]];
+    const [a, b, c, d] = [0, 0, 0, 0].map(() => r.ej0(-5, 5)), u = (a, b) => [kompl(a, b), [a, b]];
     return {
       spm: `Givet de to komplekse tal $z_1 = ${kompl(a, b)}$ og $z_2 = ${kompl(c, d)}$. Hvad er $z_1 + z_2$?`,
       svar: u(a + c, b + d), forkerte: [u(a + c, b - d), u(a - c, b + d), u(a - c, b - d), u(a * c - b * d, a * d + b * c), u(a + b, c + d)],
@@ -345,7 +345,7 @@ export const SKABELONER = {
     if (r.tal(0, 1)) { const k = r.tal(1, 3), g = gcd(c, d); x = k * c / g; y = -k * d / g; } // reel tæller
     else { x = r.ej0(-4, 4); y = r.ej0(-4, 4); }
     const p = x * c - y * d, q = x * d + y * c; // tælleren
-    if (Math.abs(p) > 30 || Math.abs(q) > 30) return null;
+    if (Math.abs(p) > 20 || Math.abs(q) > 20) return null;
     const fp = (p * c - q * d) / N, fq = (p * d + q * c) / N; // glemt at konjugere
     return {
       spm: R`Skriv $z = \dfrac{${kompl(p, q)}}{${kompl(c, d)}}$ på formen $a + bi$.`,
@@ -388,7 +388,7 @@ export const SKABELONER = {
   },
 
   "kompleks produkt, polær"(r) {
-    const [a, b] = [r.tal(2, 6), r.tal(2, 6)], [s, t] = [0, 0].map(() => r.vaelg([2, 3, 4, 6, 8, 9]));
+    const [a, b] = [r.tal(2, 5), r.tal(2, 5)], [s, t] = [0, 0].map(() => r.vaelg([2, 3, 4, 6, 8, 9]));
     if (s + t > 12) return null;
     // Vinklerne ganget i stedet for lagt sammen: (s/12)(t/12) pi
     const g = gcd(s * t, 144), n = s * t / g, d = 144 / g, forkert = `${n === 1 ? "" : n}${R`\pi`}${d === 1 ? "" : `/${d}`}`;
@@ -414,7 +414,7 @@ export const SKABELONER = {
   },
 
   "logaritmeregler"(r) {
-    const b = r.vaelg([2, 3, 5, 10, "e"]), m = r.vaelg([2, 3, 5, 7].filter(p => p !== b)), n = r.tal(2, 4);
+    const b = r.vaelg([2, 3, 5, 10, "e"]), m = r.vaelg([2, 3, 5, 7].filter(p => p !== b)), n = r.tal(2, 3);
     const grund = b === "e" ? Math.E : b, L = x => Math.log(x) / Math.log(grund);
     const log = x => (b === "e" ? R`\ln(${x})` : R`\log_{${b}}(${x})`);
     const gentag = (x, n) => Array(n).fill(x).join(R`\cdot `), spm = i => `Skriv $${log(i)}$ på en simplere måde.`;
@@ -435,9 +435,9 @@ export const SKABELONER = {
   "trekant"(r) {
     let a, c;
     if (r.tal(0, 1)) {
-      const t = r.vaelg([[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [8, 15, 17], [15, 8, 17]]), k = r.tal(1, t[2] === 5 ? 5 : 2);
+      const t = r.vaelg([[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [8, 15, 17], [15, 8, 17]]), k = t[2] === 5 ? r.tal(1, 3) : 1;
       a = t[0] * k; c = t[2] * k;
-    } else { a = r.tal(1, 9); c = a + r.tal(1, 5); }
+    } else { a = r.tal(1, 6); c = a + r.tal(1, 4); }
     // Svarmulighederne vises som uforkortet √n, så svaret ikke kan genkendes på formen A√B.
     const n = c * c - a * a, h = Math.sqrt(n), hel = Number.isInteger(h);
     const u = n => (Number.isInteger(Math.sqrt(n)) ? heltal(Math.sqrt(n)) : [R`\sqrt{${n}}`, Math.sqrt(n)]);
@@ -554,7 +554,7 @@ export const SKABELONER = {
   },
 
   "bestemt integral"(r) {
-    const a = r.vaelg([0, 0, 0, 1, -1]), b = a + r.tal(1, 3), kv = r.tal(0, 2) === 0, p = r.tal(kv ? 0 : -3, 4), q = r.ej0(-3, 4);
+    const a = r.vaelg([0, 0, 0, 1, -1]), b = a + r.tal(1, 2), kv = r.tal(0, 2) === 0, p = r.tal(kv ? 0 : -3, 3), q = r.ej0(-3, 3);
     const e = kv ? 2 : 1, d = e + 1; // f = p + q x^e,  F = p x + q/(e+1) x^(e+1). Der regnes i brøker med nævner d.
     const F = x => p * x * d + q * x ** d, f = x => p + q * x ** e, v = F(b) - F(a);
     if (b === 0) return null;
@@ -571,7 +571,7 @@ export const SKABELONER = {
   },
 
   "integral af 1/x"(r) {
-    const a = r.vaelg([1, 1, 2, 3]), b = a + r.tal(1, 6), k = r.vaelg([1, 1, 2, 3]), g = gcd(a, b);
+    const a = r.vaelg([1, 1, 2, 3]), b = a + r.tal(1, 4), k = r.vaelg([1, 1, 2, 3]), g = gcd(a, b);
     const u = (k, n, d = 1) => {
       const h = gcd(n, d);
       return [sum([k, d / h === 1 ? R`\ln(${n / h})` : R`\ln\left(\frac{${n / h}}{${d / h}}\right)`]), k * Math.log(n / d)];
@@ -588,7 +588,7 @@ export const SKABELONER = {
   },
 
   "simpel differentialligning"(r) {
-    const k = r.ej0(-5, 6), y0 = r.ej0(-4, 6), type = r.vaelg(["konstant", "x", "y"]), y = ([t, v]) => [`y = ${t}`, v];
+    const k = r.ej0(-5, 5), y0 = r.ej0(-4, 5), type = r.vaelg(["konstant", "x", "y"]), y = ([t, v]) => [`y = ${t}`, v];
     const spm = h => R`Hvad er løsningen til $\dfrac{dy}{dx} = ${h}$ med begyndelsesbetingelsen $y(0) = ${y0}$?`;
     if (type === "y") {
       const u = (c, k, d = 0) => y([sum([c, `e^{${sum([k, "x"])}}`], [d, ""]), x => c * Math.exp(k * x) + d]);
@@ -729,8 +729,8 @@ export const SKABELONER = {
     let a = m, b, c;
     if (nr === 0) { const p = r.tal(1, 4), q = p + r.tal(1, 3); b = m * (p + q); c = m * p * q; }
     else if (nr === 1) { const p = r.tal(1, 5); b = 2 * m * p; c = m * p * p; }
-    else if (nr === 2) { b = r.tal(1, 6); c = r.tal(1, 20); if (b * b >= 4 * a * c) return null; }
-    else { b = 0; c = r.tal(1, 25); }
+    else if (nr === 2) { b = r.tal(1, 5); c = r.tal(1, 12); if (b * b >= 4 * a * c) return null; }
+    else { b = 0; c = r.tal(1, 16); }
     const D = b * b - 4 * a * c;
     return {
       spm: `Et svingende system er beskrevet ved $${sum([a, "x''"], [b, "x'"], [c, "x"])} = 0$. Hvordan er systemet dæmpet?`,
@@ -791,3 +791,6 @@ export function lavOpgaver(typer) {
     return q;
   });
 }
+
+// Hjælpefunktionerne bruges også af den skriftlige del i js/skriftlig-opgaver.js.
+export { R, terning, gcd, par, sum, broek, foran, rod, pot, kompl };

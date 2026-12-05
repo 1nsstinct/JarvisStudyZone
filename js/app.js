@@ -110,6 +110,7 @@ function visForside(fokus = true) {
       <section class="start">
         <h1>MAT1-træner</h1>
         <p class="intro">Øv multiple choice til BA-MAT1, og find de emner, du skal bruge mere tid på før eksamen.</p>
+        <p class="genvej"><span>Skriftlig del: 10 opgaver på 2½ time</span> <a href="skriftlig.html">Øv den skriftlige del →</a></p>
         ${quiz ? `<div class="fortsaet">
           <p><b>Du har en ${quiz.deadline ? "eksamen" : "øvelse"} i gang.</b>
           ${quiz.items.filter(x => x.svar !== null).length} af ${quiz.items.length} er besvaret.${quiz.deadline ? " Tiden løber stadig." : ""}</p>

@@ -219,6 +219,21 @@ th.hoejre, td.hoejre { text-align: right; font-variant-numeric: tabular-nums; }
 /* Brede formler ruller for sig selv, så siden ikke gør det */
 .spoergsmaal, .svartekst, .feedback p, .forklaring, .forkerte h3, dd { overflow-x: auto; overflow-y: hidden; padding-block: 5px 12px; margin-bottom: -7px; }
 
+/* Skriftlig del */
+.genvej { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 14px 16px; background: var(--ark); border-radius: 6px; }
+.genvej a { font-weight: 700; color: var(--groen); }
+.tilbage { justify-self: start; color: inherit; }
+.valg { display: flex; gap: 12px; align-items: center; cursor: pointer; }
+.emneliste { margin: 0; padding: 12px 18px 12px 48px; display: grid; gap: 6px; font-weight: 600; }
+.klistret { position: sticky; top: 0; z-index: 1; padding: 8px 14px; background: var(--ark); border-radius: 0 0 6px 6px; box-shadow: 0 2px 0 var(--streg); }
+.skriftlig .spoergsmaal { font-size: clamp(18px, 2.2vw, 21px); font-weight: 500; }
+.svarboks { justify-self: end; max-width: 100%; padding: 10px 16px; border: 2px solid var(--roed); border-radius: 6px; overflow-x: auto; }
+.loesning summary { cursor: pointer; font-weight: 700; color: var(--groen); min-height: 44px; display: flex; align-items: center; }
+.loesning ol { margin: 4px 0 0; padding-left: 24px; display: grid; gap: 10px; line-height: 1.7; }
+.loesning li { overflow-x: auto; overflow-y: hidden; padding-block: 4px; }
+.vurdering .antal span { min-width: 92px; padding-inline: 14px; }
+.saet > .slut { justify-content: flex-end; }
+
 /* Graf */
 .graf { width: 100%; max-width: 480px; height: auto; display: block; border: 1px solid var(--streg); border-radius: 6px; }
 .graf path { fill: none; stroke: var(--streg); }
