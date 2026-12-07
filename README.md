@@ -39,7 +39,7 @@ ud fra typiske fejl. Sådan ser en skabelon ud:
 - Hver svarmulighed er `[LaTeX, værdi]`. Værdien bruges til at sortere forkerte svar fra, som er lig det rigtige.
 - Der skal være mindst 3 forskellige forkerte svar. `fyld` er ekstra svar, der kun bruges, hvis der mangler nogle.
 - Returnér `null`, hvis tallene ikke duer, så prøves der igen.
-- `graf` tegner y = a · f(b(x − c)) + d, og `trekant` tegner en retvinklet trekant med ukendt højde. Se `js/graf.js`.
+- `graf` tegner y = a · f(b(x − c)) + d, og `trekant` tegner en retvinklet trekant med ukendt højde, eller en skæv trekant med vinklen `v`, hvis den er givet. Se `js/graf.js`.
 - Skriv også typen på et emne i `EMNER`. Skal den med i eksamenen, så skriv den i `EKSAMENSSAET` i `js/logic.js`. Åbn `tests.html` for at kontrollere den.
 - Opgaverne skal kunne løses med papir og blyant.
 

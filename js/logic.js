@@ -31,7 +31,8 @@ export function validateQuestions(liste) {
     if (q?.graf && !(FUNKTIONER[q.graf.funktion] && [q.graf.x, q.graf.y].every(i => Array.isArray(i) && i[0] < i[1]))) {
       fejl.push(`${navn}: "graf" skal have en kendt funktion og intervallerne x og y`);
     }
-    if (q?.trekant && !(q.trekant.a > 0 && q.trekant.c > q.trekant.a)) fejl.push(`${navn}: "trekant" skal have 0 < a < c`);
+    const t = q?.trekant;
+    if (t && !(t.v ? t.a > 0 && t.c > 0 && t.v > 0 && t.v < 90 : t.a > 0 && t.c > t.a)) fejl.push(`${navn}: "trekant" skal have 0 < a < c, eller a, c > 0 og en vinkel v mellem 0 og 90`);
   });
   return fejl;
 }

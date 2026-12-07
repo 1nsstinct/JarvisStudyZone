@@ -94,11 +94,11 @@ const faktorer = (p, q) => (p === q ? (p === 0 ? "x^2" : `${faktor(p)}^2`) : p &
 export const EMNER = {
   "Algebra og grafer": ["graf: ret linje", "graf: svingning", "graf: parabel", "faktoriser", "omskriv"],
   "Lineær algebra": ["matrixprodukt", "matrixelement", "ligninger"],
-  "Vektorer": ["krydsprodukt", "længde", "vinkel"],
+  "Vektorer": ["krydsprodukt", "længde", "afstand mellem punkter", "vinkel"],
   "Differentiering": ["afledet: kæderegel", "afledet: produktregel"],
-  "Komplekse tal": ["kompleks sum", "kompleks produkt", "kompleks division", "kompleks polær", "kompleks produkt, polær"],
+  "Komplekse tal": ["kompleks sum", "kompleks produkt", "kompleks division", "kompleks polær", "kompleks produkt, polær", "kompleks kvadratrod"],
   "Potenser og logaritmer": ["potensregler", "logaritmeregler"],
-  "Trigonometri": ["trekant"],
+  "Trigonometri": ["trekant", "trekant: sinus"],
   "Grænseværdier": ["grænseværdi: indsæt", "grænseværdi: 0/0", "grænseværdi: uendelig"],
   "Integration": ["ubestemt integral", "bestemt integral", "integral af 1/x", "uegentligt integral"],
   "Differentialligninger": ["simpel differentialligning", "generel løsning", "dæmpning"],
@@ -256,6 +256,20 @@ export const SKABELONER = {
     };
   },
 
+  "afstand mellem punkter"(r) {
+    const A = [0, 0, 0].map(() => r.tal(-3, 4)), d = [0, 0, 0].map(() => r.tal(-4, 4));
+    if (d.filter(Boolean).length < 2) return null;
+    const B = A.map((a, i) => a + d[i]), kv = v => v.reduce((s, x) => s + x * x, 0), n = kv(d);
+    const u = n => (Number.isInteger(Math.sqrt(n)) ? heltal(Math.sqrt(n)) : [R`\sqrt{${n}}`, Math.sqrt(n)]);
+    const kol = v => matrix(v.map(x => [x]));
+    return {
+      spm: R`Bestem afstanden mellem punkterne $A = ${kol(A)}$ og $B = ${kol(B)}$.`,
+      svar: u(n), forkerte: [u(kv(A.map((a, i) => a + B[i]))), heltal(d.reduce((s, x) => s + Math.abs(x), 0)), u(Math.abs(kv(B) - kv(A))), heltal(n)],
+      fyld: [u(n + 1), u(n + 3), u(kv(A) + kv(B))],
+      forklaring: R`Afstanden er længden af $\vec{AB} = B - A = ${kol(d)}$: $|AB| = \sqrt{${d.map(x => `${par(x)}^2`).join(" + ")}} = \sqrt{${n}}${Number.isInteger(Math.sqrt(n)) ? ` = ${Math.sqrt(n)}` : ""}$. Husk at trække koordinaterne fra hinanden, ikke lægge dem sammen.`,
+    };
+  },
+
   "afledet: kæderegel"(r) {
     const m = r.vaelg([-4, -3, -2, 2, 3, 4, 5]), k = r.tal(1, 5), n = r.ej0(-4, 5), spm = f => `Hvad er den afledte af $f(x) = ${f}$?`;
     const type = r.vaelg(["exp", "expsum", "trig", "potens", "ln", "gauss"]);
@@ -387,6 +401,41 @@ export const SKABELONER = {
     };
   },
 
+  "kompleks kvadratrod"(r) {
+    // Svarene er par: [re1, im1, re2, im2].
+    const og = (a, b) => R`w = ${a} \text{ og } w = ${b}`;
+    if (r.tal(0, 1)) {
+      // w^2 = ±c·i, som i eksamenssættet: rødderne er ±√m(1 ± i), hvor c = 2m.
+      const m = r.vaelg([1, 2, 3, 4, 5, 8]), c = 2 * m, s = r.vaelg([1, -1]), t = Math.sqrt(m);
+      const T = rod(m), Ti = T === "1" ? "i" : `${T}${T.includes("sqrt") ? R`\,` : ""}i`;
+      const z = (x, y) => `${x < 0 ? "-" : ""}${T} ${y < 0 ? "-" : "+"} ${Ti}`;
+      const C = rod(c), Ci = `${C}${C.includes("sqrt") ? R`\,` : ""}i`;
+      return {
+        svaer: 2,
+        spm: `Bestem samtlige løsninger til ligningen $w^2 = ${s < 0 ? "-" : ""}${c}i$.`,
+        svar: [og(z(1, s), z(-1, -s)), [t, s * t, -t, -s * t]],
+        forkerte: [
+          [og(z(1, s), z(1, -s)), [t, s * t, t, -s * t]],
+          [og(C, `-${C}`), [Math.sqrt(c), 0, -Math.sqrt(c), 0]],
+          [og(Ci, `-${Ci}`), [0, Math.sqrt(c), 0, -Math.sqrt(c)]],
+          [og(z(1, -s), z(-1, s)), [t, -s * t, -t, s * t]],
+        ],
+        forklaring: R`På polær form er $${s < 0 ? "-" : ""}${c}i = ${c}e^{${s < 0 ? "-" : ""}i\pi/2}$. Rødderne har modulus $${C}$ og vinklerne $${s < 0 ? "-" : ""}\pi/4$ og $${s < 0 ? R`3\pi/4` : R`-3\pi/4`}$. Da $${C}\cdot\frac{\sqrt{2}}{2} = ${T}$, er $w = ${z(1, s)}$ og $w = ${z(-1, -s)}$. Tjek: $(${z(1, s)})^2 = ${m} ${s < 0 ? "-" : "+"} ${c}i - ${m} = ${s < 0 ? "-" : ""}${c}i$.`,
+      };
+    }
+    // w^2 = (p + qi)^2 med hele tal.
+    const p = r.tal(1, 3), q = r.ej0(-3, 3), a = p * p - q * q, b = 2 * p * q;
+    const w = (x, y) => kompl(x, y), par2 = (x, y) => [og(w(x, y), w(-x, -y)), [x, y, -x, -y]];
+    return {
+      svaer: 2,
+      spm: `Bestem samtlige løsninger til ligningen $w^2 = ${kompl(a, b)}$.`,
+      svar: par2(p, q),
+      forkerte: [[og(w(p, q), w(p, -q)), [p, q, p, -q]], par2(p, -q), par2(q, p)],
+      fyld: [par2(-q, p), par2(2 * p, 2 * q), [og(w(p, q), w(-p, q)), [p, q, -p, q]]],
+      forklaring: R`Sæt $w = x + yi$. Så er $w^2 = x^2 - y^2 + 2xyi$, og der skal gælde $x^2 - y^2 = ${a}$ og $2xy = ${b}$. Det passer med $x = ${p}$ og $y = ${q}$: $(${w(p, q)})^2 = ${p * p} ${b < 0 ? "-" : "+"} ${Math.abs(b)}i ${q * q === 0 ? "" : `- ${q * q}`} = ${kompl(a, b)}$. Den anden løsning er $-(${w(p, q)}) = ${w(-p, -q)}$.`,
+    };
+  },
+
   "kompleks produkt, polær"(r) {
     const [a, b] = [r.tal(2, 5), r.tal(2, 5)], [s, t] = [0, 0].map(() => r.vaelg([2, 3, 4, 6, 8, 9]));
     if (s + t > 12) return null;
@@ -447,6 +496,17 @@ export const SKABELONER = {
       svar: u(n), forkerte: [heltal(c - a), u(a * a + c * c), ...(hel ? [heltal(h + r.vaelg([1, 2])), heltal(h - 1)] : [heltal(n), u(n + 2)])],
       fyld: [heltal(a + c), heltal(c)],
       forklaring: R`Pythagoras: $h^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${n}$, så $h = ${hTekst}$. Hypotenusen $c$ er den længste side, så der skal trækkes fra.`,
+    };
+  },
+  "trekant: sinus"(r) {
+    const v = r.vaelg([20, 25, 30, 35, 40, 50, 55, 60, 65, 70]), c = r.tal(3, 9), a = r.tal(3, 9), rad = v * Math.PI / 180;
+    if (a === c || c * Math.cos(rad) > a - 1) return null; // Højden skal ramme grundlinjen.
+    const u = (k, f, F) => [R`${k}\cdot ${F}(${v}^\circ)`, k * f(rad)], S = R`\sin`, C = R`\cos`, T = R`\tan`;
+    return {
+      spm: "Bestem højden $h$ i trekanten nedenfor.", trekant: { a, c, v },
+      svar: u(c, Math.sin, S), forkerte: [u(a, Math.sin, S), u(c, Math.cos, C), u(a, Math.cos, C)],
+      fyld: [u(c, Math.tan, T), u(a, Math.tan, T)],
+      forklaring: R`Højden deler trekanten, så der opstår en retvinklet trekant med hypotenusen $c = ${c}$ og vinklen $\theta = ${v}^\circ$. Højden er den modstående katete, så $\sin\theta = \frac{h}{c}$ og $h = ${c}\cdot\sin(${v}^\circ)$. Grundlinjen $a$ skal ikke bruges.`,
     };
   },
 

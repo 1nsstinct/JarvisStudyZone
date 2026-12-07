@@ -49,9 +49,9 @@
     const taeller = liste => liste.reduce((s, x) => ({ ...s, [x]: (s[x] ?? 0) + 1 }), {});
     const proeve = typer.flatMap(t => [1, 2, 3].map(f => lavOpgave(t, f)));
 
-    await test("Hver skabelon hører til præcis ét emne, og kun fire er uden for prøvesættet", () => {
+    await test("Hver skabelon hører til præcis ét emne, og kun de kendte er uden for prøvesættet", () => {
       ens(Object.values(EMNER).flat().sort(), [...typer].sort());
-      ens(typer.filter(t => !L.EKSAMENSSAET.includes(t)), ["omskriv", "vinkel", "uegentligt integral", "dæmpning"]);
+      ens(typer.filter(t => !L.EKSAMENSSAET.includes(t)).sort(), ["afstand mellem punkter", "dæmpning", "kompleks kvadratrod", "omskriv", "trekant: sinus", "uegentligt integral", "vinkel"]);
       ens(L.EKSAMENSSAET.filter(t => !typer.includes(t)), []);
       ens(L.EKSAMENSSAET.length, 30);
     });
@@ -100,8 +100,8 @@
       const r = L.loadQuestions(emner, 20);
       ens(new Set(r.map(x => x.id)).size, 20);
       ens(Object.values(taeller(r.map(x => x.emne))), Array(10).fill(2));
-      const et = L.loadQuestions(["Komplekse tal"], 50);
-      ens(Object.values(taeller(et.map(x => x.type))), Array(5).fill(10));
+      const et = L.loadQuestions(["Komplekse tal"], 60);
+      ens(Object.values(taeller(et.map(x => x.type))), Array(6).fill(10));
       ens(L.loadQuestions([], 10), []);
     });
     await test("loadExam har samme fordeling som prøvesættet, og få emner fyldes op", () => {
